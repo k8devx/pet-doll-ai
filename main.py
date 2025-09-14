@@ -48,6 +48,7 @@ class PetDoll:
         self.claude_ai = ClaudeAI()
         
         self.running = False
+        self.test_mode = False  # Will be set based on hardware availability
         
     async def start(self):
         """Start the pet doll system"""
@@ -57,7 +58,17 @@ class PetDoll:
         await self.tts.initialize()
         await self.voice_recognizer.initialize()
         await self.camera_vision.initialize()
-        await self.claude_ai.initialize()
+        
+        # Detect test mode (when both camera and microphone are unavailable)
+        self.test_mode = (not hasattr(self.voice_recognizer, 'microphone') or 
+                         self.voice_recognizer.microphone is None) and \
+                        (not hasattr(self.camera_vision, 'camera') or 
+                         self.camera_vision.camera is None)
+        
+        if self.test_mode:
+            logger.info("테스트 모드 감지됨 - API 호출 중단")
+        else:
+            await self.claude_ai.initialize()
         
         # Say hello
         await self.tts.speak("안녕하세요! 저는 당신의 애완 인형이에요. 무엇이든 말씀해주세요!")
@@ -97,15 +108,36 @@ class PetDoll:
             image_data = await self.camera_vision.capture_and_analyze()
             
             # Get AI response
-            ai_response = await self.claude_ai.get_response(
-                user_message=user_speech,
-                vision_data=image_data
-            )
+            if self.test_mode:
+                # Use mock response in test mode to avoid API calls
+                ai_response = self._get_mock_response(user_speech)
+                logger.info(f"테스트 모드 응답: {ai_response}")
+            else:
+                ai_response = await self.claude_ai.get_response(
+                    user_message=user_speech,
+                    vision_data=image_data
+                )
+                logger.info(f"AI 응답: {ai_response}")
             
             if ai_response:
-                logger.info(f"AI 응답: {ai_response}")
                 # Speak the response
                 await self.tts.speak(ai_response)
+    
+    def _get_mock_response(self, user_input: str) -> str:
+        """Generate mock responses for testing without API calls"""
+        mock_responses = [
+            "테스트 환경에서 작동 중입니다. 실제 하드웨어에서는 더 자연스러운 대화가 가능해요!",
+            "지금은 데모 모드예요. 라즈베리파이에서 실행하면 진짜 AI가 응답할거에요.",
+            "테스트 중이니까 간단하게 응답할게요. 나중에 더 재미있는 대화 해요!",
+            "하드웨어 연결 후에는 카메라로 보면서 대화할 수 있어요.",
+            "지금은 연습 모드예요. 실제 환경에서 만나요!"
+        ]
+        
+        # Simple response selection based on input length
+        import hashlib
+        hash_input = hashlib.md5(user_input.encode()).hexdigest()
+        index = int(hash_input, 16) % len(mock_responses)
+        return mock_responses[index]
     
     async def shutdown(self):
         """Cleanup and shutdown"""
