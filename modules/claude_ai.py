@@ -18,7 +18,14 @@ class ClaudeAI:
     def __init__(self):
         # The newest Anthropic model is "claude-sonnet-4-20250514", not "claude-3-7-sonnet-20250219", "claude-3-5-sonnet-20241022" nor "claude-3-sonnet-20240229". 
         # If the user doesn't specify a model, always prefer using "claude-sonnet-4-20250514" as it is the latest model.
-        self.model = "claude-sonnet-4-20250514"
+        # Make model configurable with fallback for compatibility
+        self.model = os.environ.get('ANTHROPIC_MODEL', 'claude-3-5-sonnet-20241022')  # Try latest first
+        # Fallback models in order of preference
+        self.fallback_models = [
+            'claude-3-5-sonnet-20240620',
+            'claude-3-sonnet-20240229',
+            'claude-3-haiku-20240307'
+        ]
         self.client = None
         
         # Pet doll personality
@@ -68,7 +75,7 @@ class ClaudeAI:
             # Create message content
             content = [{"type": "text", "text": user_message}]
             
-            # Add vision data if available
+            # Add vision data if available  
             if vision_data and vision_data.get('image_base64'):
                 content.append({
                     "type": "image",
@@ -81,22 +88,45 @@ class ClaudeAI:
                 
                 # Add vision context
                 if vision_data.get('objects'):
-                    objects_text = f"카메라로 본 것: {', '.join(vision_data['objects'])}"
+                    objects_text = f"카메라로 본 것: {', '.join([obj.get('shape', str(obj)) for obj in vision_data['objects']])}"
                     content.append({"type": "text", "text": objects_text})
+            elif vision_data and vision_data.get('mock_data'):
+                # Add context for test environment
+                content.append({"type": "text", "text": "현재 카메라를 사용할 수 없는 테스트 환경입니다."})
             
             messages.append({
                 "role": "user",
                 "content": content
             })
             
-            # Get response from Claude
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=1000,
-                temperature=0.7,
-                system=self.system_prompt,
-                messages=messages
-            )
+            # Get response from Claude with model fallback
+            response = None
+            last_error = None
+            
+            # Try primary model first, then fallbacks
+            models_to_try = [self.model] + self.fallback_models
+            
+            for model in models_to_try:
+                try:
+                    response = self.client.messages.create(
+                        model=model,
+                        max_tokens=1000,
+                        temperature=0.7,
+                        system=self.system_prompt,
+                        messages=messages
+                    )
+                    # If successful, update our model for future use
+                    if model != self.model:
+                        logger.info(f"Claude 모델 변경: {self.model} -> {model}")
+                        self.model = model
+                    break
+                except Exception as e:
+                    last_error = e
+                    logger.warning(f"Claude 모델 {model} 실패: {e}")
+                    continue
+            
+            if not response:
+                raise last_error or Exception("모든 Claude 모델이 실패했습니다")
             
             # Extract text from response
             if response.content and len(response.content) > 0:

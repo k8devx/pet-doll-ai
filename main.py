@@ -55,6 +55,7 @@ class PetDoll:
         
         # Initialize all components
         await self.tts.initialize()
+        await self.voice_recognizer.initialize()
         await self.camera_vision.initialize()
         await self.claude_ai.initialize()
         
