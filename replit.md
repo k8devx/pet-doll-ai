@@ -1,60 +1,74 @@
-# Pet Doll AI Assistant
+# 애완 인형 AI 어시스턴트
 
-## Overview
+## 개요
 
-A Raspberry Pi 5-based interactive pet doll that combines AI conversation, computer vision, and voice interaction. The system creates a lifelike pet companion using Claude AI for intelligent conversation, camera-based object/face recognition, voice recognition for user input, and Korean female text-to-speech for responses. Designed specifically for Raspberry Pi 5 hardware with USB sound card and Camera Module 3.
+라즈베리파이 5 기반의 대화형 애완 인형으로, AI 대화, 컴퓨터 비전, 음성 상호작용을 결합한 시스템입니다. Claude AI를 사용한 지능적인 대화, 카메라 기반 객체/얼굴 인식, 사용자 입력을 위한 음성 인식, 응답을 위한 한국어 여성 음성 합성을 통해 생생한 애완동물 동반자를 만듭니다. 라즈베리파이 5 하드웨어와 USB 사운드카드, 카메라 모듈 3에 특화되어 설계되었습니다.
 
-## User Preferences
+## 사용자 선호사항
 
-Preferred communication style: Simple, everyday language.
+선호하는 소통 방식: 간단하고 일상적인 언어
 
-## System Architecture
+## 시스템 아키텍처
 
-### Core Design Pattern
-- **Modular Architecture**: Separates concerns into distinct modules (voice, vision, AI, TTS)
-- **Async/Await Pattern**: Uses Python asyncio for non-blocking operations across all components
-- **Event-Driven**: Main orchestrator coordinates between modules based on user interactions
+### 핵심 설계 패턴
+- **모듈화 아키텍처**: 음성, 비전, AI, TTS를 별개의 모듈로 분리하여 관심사 분리
+- **비동기/대기 패턴**: 모든 컴포넌트에서 논블로킹 작업을 위해 Python asyncio 사용
+- **이벤트 주도**: 메인 오케스트레이터가 사용자 상호작용에 기반하여 모듈 간 조정
 
-### AI Integration
-- **Claude AI Core**: Uses Anthropic's Claude models for conversation with Korean language personality
-- **Model Flexibility**: Configurable model selection with fallback hierarchy (claude-3-5-sonnet → claude-3-sonnet → claude-3-haiku)
-- **Vision Analysis**: Supports image analysis through Claude's vision capabilities
-- **Personality System**: Custom system prompt defines friendly Korean pet doll character
+### AI 통합
+- **Claude AI 코어**: 한국어 성격을 가진 대화를 위해 Anthropic의 Claude 모델 사용
+- **모델 유연성**: 폴백 계층구조를 가진 구성 가능한 모델 선택 (claude-3-haiku → claude-3-sonnet → claude-3-5-sonnet)
+- **비전 분석**: Claude의 비전 기능을 통한 이미지 분석 지원
+- **성격 시스템**: 친근한 한국어 애완 인형 캐릭터를 정의하는 커스텀 시스템 프롬프트
 
-### Voice Processing
-- **Input**: Speech Recognition library with microphone input optimization for Raspberry Pi
-- **Output**: Edge-TTS with Korean female voice (ko-KR-SunHiNeural)
-- **Audio Handling**: Configurable energy thresholds and pause detection for reliable voice capture
+### 음성 처리
+- **입력**: 라즈베리파이 마이크 입력 최적화를 포함한 Speech Recognition 라이브러리
+- **출력**: 한국어 여성 음성(ko-KR-SunHiNeural)을 사용한 Edge-TTS
+- **오디오 처리**: 신뢰할 수 있는 음성 캡처를 위한 구성 가능한 에너지 임계값과 일시정지 감지
 
-### Computer Vision
-- **OpenCV Integration**: Camera Module 3 support with 640x480 resolution at 30fps
-- **Face Detection**: Haar cascade classifiers for face recognition
-- **Object Detection**: Color-based detection system for basic object recognition
-- **Vision-AI Bridge**: Camera captures converted to base64 for Claude AI analysis
+### 컴퓨터 비전
+- **OpenCV 통합**: 640x480 해상도 30fps에서 카메라 모듈 3 지원
+- **얼굴 감지**: 얼굴 인식을 위한 Haar cascade 분류기
+- **객체 감지**: 기본 객체 인식을 위한 색상 기반 감지 시스템
+- **비전-AI 브리지**: Claude AI 분석을 위해 카메라 캡처를 base64로 변환
 
-### Hardware Optimization
-- **Raspberry Pi 5 Specific**: Optimized camera and audio settings for Pi 5 hardware
-- **USB Audio Support**: Compatible with USB sound cards for better audio quality
-- **Graceful Degradation**: System continues operation even if hardware components fail (useful for development)
+### 하드웨어 최적화
+- **라즈베리파이 5 전용**: Pi 5 하드웨어에 최적화된 카메라 및 오디오 설정
+- **USB 오디오 지원**: 더 나은 오디오 품질을 위한 USB 사운드카드 호환
+- **우아한 성능 저하**: 하드웨어 컴포넌트가 실패해도 시스템이 계속 작동 (개발에 유용)
 
-## External Dependencies
+## 외부 의존성
 
-### AI Services
-- **Anthropic Claude API**: Primary conversational AI service requiring ANTHROPIC_API_KEY
-- **Edge-TTS**: Microsoft Edge text-to-speech service for Korean voice synthesis
+### AI 서비스
+- **Anthropic Claude API**: ANTHROPIC_API_KEY가 필요한 주요 대화형 AI 서비스
+- **Edge-TTS**: 한국어 음성 합성을 위한 Microsoft Edge 텍스트 음성 변환 서비스
 
-### Hardware Libraries
-- **OpenCV (opencv-python)**: Computer vision and camera handling
-- **PyAudio**: Audio input/output for Raspberry Pi
-- **SpeechRecognition**: Voice input processing
+### 하드웨어 라이브러리
+- **OpenCV (opencv-python)**: 컴퓨터 비전 및 카메라 처리
+- **PyAudio**: 라즈베리파이용 오디오 입출력
+- **SpeechRecognition**: 음성 입력 처리
 
-### Python Libraries
-- **Anthropic**: Official Claude API client
-- **NumPy**: Numerical operations for image processing
-- **Pillow**: Image manipulation and processing
+### Python 라이브러리
+- **Anthropic**: 공식 Claude API 클라이언트
+- **NumPy**: 이미지 처리를 위한 수치 연산
+- **Pillow**: 이미지 조작 및 처리
 
-### Hardware Requirements
-- Raspberry Pi 5
-- Camera Module 3
-- USB sound card
-- Microphone input capability
+### 하드웨어 요구사항
+- 라즈베리파이 5
+- 카메라 모듈 3
+- USB 사운드카드
+- 마이크 입력 기능
+
+## 기술적 특징
+
+### 현재 설정
+- **기본 AI 모델**: Claude-3-Haiku (빠른 응답 및 효율성)
+- **언어**: 한국어 대화 및 음성 출력
+- **음성**: 여성 한국어 음성 (ko-KR-SunHiNeural)
+- **카메라**: 실시간 객체 및 얼굴 인식
+- **오디오**: USB 사운드카드 최적화
+
+### 개발 환경
+- **테스트 모드**: 하드웨어 없이도 실행 가능 (모의 데이터 사용)
+- **에러 처리**: 하드웨어 실패 시 우아한 성능 저하
+- **로깅**: 모든 컴포넌트에 대한 상세한 로깅 시스템

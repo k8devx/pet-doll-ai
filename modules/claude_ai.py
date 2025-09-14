@@ -19,12 +19,12 @@ class ClaudeAI:
         # The newest Anthropic model is "claude-sonnet-4-20250514", not "claude-3-7-sonnet-20250219", "claude-3-5-sonnet-20241022" nor "claude-3-sonnet-20240229". 
         # If the user doesn't specify a model, always prefer using "claude-sonnet-4-20250514" as it is the latest model.
         # Make model configurable with fallback for compatibility
-        self.model = os.environ.get('ANTHROPIC_MODEL', 'claude-3-5-sonnet-20241022')  # Try latest first
+        self.model = os.environ.get('ANTHROPIC_MODEL', 'claude-3-haiku-20240307')  # Use Claude Haiku as default
         # Fallback models in order of preference
         self.fallback_models = [
             'claude-3-5-sonnet-20240620',
             'claude-3-sonnet-20240229',
-            'claude-3-haiku-20240307'
+            'claude-3-5-sonnet-20241022'
         ]
         self.client = None
         
