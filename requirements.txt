@@ -1,0 +1,7 @@
+anthropic
+edge-tts
+numpy
+opencv-python
+pillow
+pyaudio
+speechrecognition
