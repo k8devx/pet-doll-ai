@@ -11,6 +11,7 @@ import base64
 from typing import Optional, Dict, Any, List
 import os
 from pathlib import Path
+import glob
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,11 @@ class CameraVision:
         self.face_cascade = None
         
         # Camera settings for Raspberry Pi Camera Module 3
-        self.camera_index = 0  # Default camera
+        # Allow override via env var CAMERA_INDEX
+        try:
+            self.camera_index = int(os.environ.get('CAMERA_INDEX', '0'))
+        except ValueError:
+            self.camera_index = 0
         self.image_width = 640
         self.image_height = 480
         self.fps = 30
@@ -54,27 +59,65 @@ class CameraVision:
     async def _init_camera(self):
         """Initialize camera for Raspberry Pi"""
         try:
-            # Try to open camera
-            self.camera = cv2.VideoCapture(self.camera_index)
+            # Log available video devices for troubleshooting
+            video_nodes = sorted(glob.glob('/dev/video*'))
+            logger.info(f"감지된 비디오 장치: {', '.join(video_nodes) if video_nodes else '없음'}")
+
+            # Try a list of candidate indices
+            primary_index = self.camera_index
+            candidate_indices: List[int] = []
+            if 0 <= primary_index <= 9:
+                candidate_indices.append(primary_index)
+            candidate_indices.extend([i for i in range(0, 10) if i not in candidate_indices])
+
+            last_error = None
+            for idx in candidate_indices:
+                # Try V4L2 backend first on Raspberry Pi
+                cam = cv2.VideoCapture(idx, cv2.CAP_V4L2)
+                if not cam.isOpened():
+                    cam.release()
+                    cam = cv2.VideoCapture(idx)
+                if not cam.isOpened():
+                    last_error = f"/dev/video{idx} open 실패"
+                    continue
+
+                # Set camera properties and test
+                cam.set(cv2.CAP_PROP_FRAME_WIDTH, self.image_width)
+                cam.set(cv2.CAP_PROP_FRAME_HEIGHT, self.image_height)
+                cam.set(cv2.CAP_PROP_FPS, self.fps)
+
+                ret, frame = cam.read()
+                if not ret or frame is None:
+                    last_error = f"/dev/video{idx} read 실패"
+                    cam.release()
+                    continue
+
+                # Success
+                self.camera_index = idx
+                self.camera = cam
+                break
+
+            if not self.camera or not self.camera.isOpened():
+                detail = last_error or "알 수 없는 오류"
+                raise Exception(f"카메라를 열 수 없습니다 ({detail})")
             
-            if not self.camera.isOpened():
-                # Try libcamera for Raspberry Pi OS Bullseye and later
-                self.camera = cv2.VideoCapture(self.camera_index, cv2.CAP_V4L2)
+            # Try preferred resolutions and formats
+            preferred_sizes = [(640, 480), (1280, 720)]
+            success = False
+            for (w, h) in preferred_sizes:
+                self.camera.set(cv2.CAP_PROP_FRAME_WIDTH, w)
+                self.camera.set(cv2.CAP_PROP_FRAME_HEIGHT, h)
+                self.camera.set(cv2.CAP_PROP_FPS, self.fps)
+                # Try reading a frame
+                ret, frame = self.camera.read()
+                if ret and frame is not None:
+                    self.image_width, self.image_height = w, h
+                    success = True
+                    break
+            if not success:
+                raise Exception("카메라에서 이미지를 읽을 수 없습니다 (모든 해상도 시도 실패)")
             
-            if not self.camera.isOpened():
-                raise Exception("카메라를 열 수 없습니다")
-            
-            # Set camera properties
-            self.camera.set(cv2.CAP_PROP_FRAME_WIDTH, self.image_width)
-            self.camera.set(cv2.CAP_PROP_FRAME_HEIGHT, self.image_height)
-            self.camera.set(cv2.CAP_PROP_FPS, self.fps)
-            
-            # Test camera capture
-            ret, frame = self.camera.read()
-            if not ret:
-                raise Exception("카메라에서 이미지를 읽을 수 없습니다")
-            
-            logger.info(f"카메라 초기화 성공 ({self.image_width}x{self.image_height})")
+            logger.info(f"카메라 초기화 성공: /dev/video{self.camera_index} ({self.image_width}x{self.image_height})")
             
         except Exception as e:
             logger.error(f"카메라 초기화 실패: {e}")

@@ -35,6 +35,41 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+def load_env_from_dotenv() -> None:
+    """Load environment variables from a local .env file if present.
+    Uses python-dotenv when available, otherwise falls back to a minimal parser.
+    """
+    try:
+        from dotenv import load_dotenv  # type: ignore
+        env_path = Path(".env")
+        if env_path.exists():
+            load_dotenv(env_path)
+            logger.info(".env 파일이 로드되었습니다 (python-dotenv 사용)")
+        return
+    except Exception:
+        # Fallback to a very small manual parser
+        env_path = Path(".env")
+        if not env_path.exists():
+            return
+        try:
+            with env_path.open("r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    if "=" not in line:
+                        continue
+                    key, value = line.split("=", 1)
+                    key = key.strip()
+                    # Remove optional surrounding quotes
+                    value = value.strip().strip('"').strip("'")
+                    # Do not overwrite pre-existing env vars
+                    if key and key not in os.environ:
+                        os.environ[key] = value
+            logger.info(".env 파일이 로드되었습니다 (수동 파서 사용)")
+        except Exception as e:
+            logger.warning(f".env 로드 중 경고: {e}")
+
 class PetDoll:
     """Main Pet Doll class that orchestrates all components"""
     
@@ -147,6 +182,8 @@ class PetDoll:
 async def main():
     """Main entry point"""
     try:
+        # Load environment variables early (e.g., ANTHROPIC_API_KEY)
+        load_env_from_dotenv()
         pet_doll = PetDoll()
         await pet_doll.start()
     except Exception as e:

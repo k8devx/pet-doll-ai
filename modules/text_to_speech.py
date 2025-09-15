@@ -92,12 +92,25 @@ class TextToSpeech:
         """
         try:
             # Try different audio players in order of preference
-            players = [
-                ["aplay", audio_file],  # ALSA player (preferred for Raspberry Pi)
-                ["paplay", audio_file],  # PulseAudio player
-                ["ffplay", "-nodisp", "-autoexit", audio_file],  # FFmpeg player
-                ["mpg123", audio_file],  # MPG123 player
-            ]
+            # Allow overriding audio player and device via environment variables
+            preferred_player = os.environ.get("AUDIO_PLAYER", "aplay").strip()
+            alsa_device = os.environ.get("AUDIO_DEVICE", "plughw:0,0").strip()
+
+            players = []
+            if preferred_player == "aplay":
+                players.append(["aplay", "-q", "-D", alsa_device, audio_file])
+                players.append(["aplay", "-q", audio_file])  # fallback without explicit device
+            elif preferred_player == "paplay":
+                players.append(["paplay", audio_file])
+            else:
+                # Unknown player specified; try common players
+                players.append(["aplay", "-q", "-D", alsa_device, audio_file])
+                players.append(["aplay", "-q", audio_file])
+
+            # Additional generic fallbacks
+            players.append(["paplay", audio_file])  # PulseAudio player
+            players.append(["ffplay", "-nodisp", "-autoexit", audio_file])  # FFmpeg player
+            players.append(["mpg123", audio_file])  # MPG123 player
             
             for player_cmd in players:
                 try:
